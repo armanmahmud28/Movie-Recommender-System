@@ -1,0 +1,34 @@
+# Dataset and generated data (too large for GitHub)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.zip
+
+# Saved matrices and models
+*.npy
+*.npz
+*.pkl
+*.joblib
+*.parquet
+
+# Credentials
+kaggle.json
+.env
+.env.*
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Editor, tools and OS
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+desktop.ini
