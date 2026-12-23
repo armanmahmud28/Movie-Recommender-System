@@ -57,7 +57,9 @@ def prepare_data(ratings, movies):
     ratings = filter_rare(clean_ratings(ratings))
     movies = clean_movies(movies)
     ratings = ratings[ratings["movieId"].isin(movies["movieId"])]
-    movies = movies[movies["movieId"].isin(ratings["movieId"].unique())]
+    # An inner merge also drops movies that have no ratings left.
+    rating_counts = ratings["movieId"].value_counts().rename("rating_count").reset_index()
+    movies = movies.merge(rating_counts, on="movieId").sort_values("movieId")
     return ratings.reset_index(drop=True), movies.reset_index(drop=True)
 
 

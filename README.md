@@ -3,13 +3,13 @@
 A student machine learning project that recommends movies using ratings from
 real users in the MovieLens 20M dataset.
 
-**Status:** data exploration, preprocessing and the sparse rating matrix are complete. The recommendation models are not implemented yet.
+**Status:** item-based recommendations are working. Matrix factorization and model evaluation are not implemented yet.
 
 ## Planned stages
 
 - [x] Data exploration and preprocessing
 - [x] Sparse user-movie rating matrix
-- [ ] Item-based collaborative filtering with cosine similarity
+- [x] Item-based collaborative filtering with cosine similarity
 - [ ] Matrix factorization
 - [ ] Model evaluation and comparison
 
@@ -20,6 +20,7 @@ data/raw/                 Original dataset (not tracked by Git)
 data/processed/           Cleaned data and saved models (not tracked by Git)
 notebooks/                Step-by-step experiments and explanations
 src/                      Reusable Python code
+recommend.py              Command-line recommender
 results/visualizations/   Generated charts
 ```
 
@@ -46,6 +47,15 @@ The dataset is not included in this repository because of its size.
 .\.venv\Scripts\python.exe src\preprocessing.py
 ```
 
+## Getting recommendations
+
+```powershell
+.\.venv\Scripts\python.exe recommend.py "Toy Story"
+```
+
+Run it without a title to enter several movies in a row. The first run trains the model and
+saves it. If a title is ambiguous, add the year, for example `"Toy Story (1995)"`.
+
 ## What the data shows
 
 | | Raw data | After filtering |
@@ -67,3 +77,11 @@ receive 86% of the ratings:
 Rows are users, columns are movies and values are ratings. After filtering, the matrix has
 138,286 rows and 10,524 columns, and only 1.36% of its cells contain a rating. Storing
 it as a SciPy sparse matrix takes 0.16 GB instead of 5.82 GB.
+
+## Item-based collaborative filtering
+
+Two movies are similar if the same people liked both. Each user's average rating is
+subtracted first, so strict and generous raters can be compared, and then movies are
+compared with cosine similarity. No genre or plot information is used.
+
+![Movies most similar to Toy Story](results/visualizations/toy_story_recommendations.png)
