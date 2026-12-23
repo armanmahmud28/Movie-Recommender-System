@@ -3,14 +3,14 @@
 A student machine learning project that recommends movies using ratings from
 real users in the MovieLens 20M dataset.
 
-**Status:** item-based recommendations are working. Matrix factorization and model evaluation are not implemented yet.
+**Status:** both recommendation models are working. The final evaluation and comparison are not done yet.
 
 ## Planned stages
 
 - [x] Data exploration and preprocessing
 - [x] Sparse user-movie rating matrix
 - [x] Item-based collaborative filtering with cosine similarity
-- [ ] Matrix factorization
+- [x] Matrix factorization
 - [ ] Model evaluation and comparison
 
 ## Project structure
@@ -51,10 +51,14 @@ The dataset is not included in this repository because of its size.
 
 ```powershell
 .\.venv\Scripts\python.exe recommend.py "Toy Story"
+.\.venv\Scripts\python.exe recommend.py --user 1000
 ```
 
-Run it without a title to enter several movies in a row. The first run trains the model and
-saves it. If a title is ambiguous, add the year, for example `"Toy Story (1995)"`.
+The first command finds movies similar to a title (item-based filtering). The second recommends
+unseen movies for a MovieLens user (matrix factorization).
+
+Run it without a title to enter several movies in a row. The first run of each command
+trains its model and saves it. If a title is ambiguous, add the year, for example `"Toy Story (1995)"`.
 
 ## What the data shows
 
@@ -85,3 +89,18 @@ subtracted first, so strict and generous raters can be compared, and then movies
 compared with cosine similarity. No genre or plot information is used.
 
 ![Movies most similar to Toy Story](results/visualizations/toy_story_recommendations.png)
+
+## Matrix factorization
+
+Every user and movie is described by 20 numbers learned from the ratings (latent factors).
+A predicted rating is the overall average, plus a user bias, plus a movie bias, plus how well
+the user and movie vectors match. The vectors are trained with Alternating Least Squares,
+written in NumPy.
+
+On validation ratings hidden during training, the error (RMSE) falls from 0.857 stars with
+biases only to 0.789 with latent factors.
+
+The map below compresses the learned movie vectors into two dimensions. The model never saw
+genres or descriptions:
+
+![Map of movies based on learned factors](results/visualizations/movie_map.png)
