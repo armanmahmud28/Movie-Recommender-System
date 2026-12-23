@@ -3,12 +3,12 @@
 A student machine learning project that recommends movies using ratings from
 real users in the MovieLens 20M dataset.
 
-**Status:** data exploration and preprocessing are complete. The recommendation models are not implemented yet.
+**Status:** data exploration, preprocessing and the sparse rating matrix are complete. The recommendation models are not implemented yet.
 
 ## Planned stages
 
 - [x] Data exploration and preprocessing
-- [ ] Sparse user-movie rating matrix
+- [x] Sparse user-movie rating matrix
 - [ ] Item-based collaborative filtering with cosine similarity
 - [ ] Matrix factorization
 - [ ] Model evaluation and comparison
@@ -61,3 +61,9 @@ Only 0.54% of all possible user-movie pairs have a rating, and 10% of the movies
 receive 86% of the ratings:
 
 ![Share of ratings held by the most popular movies](results/visualizations/popularity_long_tail.png)
+
+## The user-movie matrix
+
+Rows are users, columns are movies and values are ratings. After filtering, the matrix has
+138,286 rows and 10,524 columns, and only 1.36% of its cells contain a rating. Storing
+it as a SciPy sparse matrix takes 0.16 GB instead of 5.82 GB.

@@ -3,6 +3,9 @@
 Run from the project folder:  python src/preprocessing.py
 """
 
+import numpy as np
+from scipy.sparse import csr_matrix
+
 from data_loader import PROCESSED_DIR, load_movies, load_ratings
 
 MIN_MOVIE_RATINGS = 50
@@ -56,6 +59,22 @@ def prepare_data(ratings, movies):
     ratings = ratings[ratings["movieId"].isin(movies["movieId"])]
     movies = movies[movies["movieId"].isin(ratings["movieId"].unique())]
     return ratings.reset_index(drop=True), movies.reset_index(drop=True)
+
+
+def build_rating_matrix(ratings):
+    """Build the sparse user-movie matrix (rows = users, columns = movies).
+
+    MovieLens IDs have gaps, so they cannot be used directly as positions.
+    np.unique gives each ID a position 0, 1, 2, ... in sorted order:
+    user_ids[row] and movie_ids[column] turn a position back into an ID.
+    """
+    user_ids, rows = np.unique(ratings["userId"], return_inverse=True)
+    movie_ids, columns = np.unique(ratings["movieId"], return_inverse=True)
+    matrix = csr_matrix(
+        (ratings["rating"].to_numpy(dtype="float32"), (rows, columns)),
+        shape=(len(user_ids), len(movie_ids)),
+    )
+    return matrix, user_ids, movie_ids
 
 
 def save_processed(ratings, movies):
