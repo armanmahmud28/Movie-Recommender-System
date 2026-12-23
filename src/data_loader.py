@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -33,3 +34,12 @@ def load_processed():
     ratings = pd.read_parquet(PROCESSED_DIR / "ratings.parquet")
     movies = pd.read_parquet(PROCESSED_DIR / "movies.parquet")
     return ratings, movies
+
+
+def find_positions(sorted_ids, wanted_ids):
+    """Convert IDs into row or column positions, checking that they exist."""
+    wanted_ids = np.asarray(wanted_ids)
+    positions = np.minimum(np.searchsorted(sorted_ids, wanted_ids), len(sorted_ids) - 1)
+    if not np.array_equal(sorted_ids[positions], wanted_ids):
+        raise KeyError("Some IDs are not in the model")
+    return positions

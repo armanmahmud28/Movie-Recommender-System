@@ -1,4 +1,4 @@
-"""Split ratings and measure prediction errors."""
+"""Split ratings, and measure prediction errors and top-10 quality."""
 
 import numpy as np
 
@@ -23,3 +23,27 @@ def rmse(actual, predicted):
 def mae(actual, predicted):
     """Mean Absolute Error: the average mistake, in stars."""
     return float(np.mean(np.abs(np.asarray(actual, dtype="float64") - predicted)))
+
+
+def top_n_quality(score_movies, user_ids, seen, liked, allowed, n=10, batch_size=500):
+    """Measure how good the top-n lists are.
+
+    score_movies(user_ids) returns a users x movies table of scores.
+    seen and liked are sparse matrices with one row per user in user_ids:
+    training ratings, and test movies the user rated highly.
+    allowed marks the movies that may be recommended.
+
+    Returns precision (share of recommended movies that are known likes) and
+    the number of different movies recommended to all users together.
+    """
+    hits = 0
+    recommended = set()
+    for start in range(0, len(user_ids), batch_size):
+        batch = slice(start, start + batch_size)
+        scores = np.array(score_movies(user_ids[batch]), dtype="float32")
+        scores[:, ~allowed] = -np.inf
+        scores[seen[batch].nonzero()] = -np.inf  # never recommend a seen movie
+        top = np.argpartition(-scores, n, axis=1)[:, :n]
+        hits += np.take_along_axis(liked[batch].toarray() > 0, top, axis=1).sum()
+        recommended.update(np.unique(top))
+    return hits / (n * len(user_ids)), len(recommended)

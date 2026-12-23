@@ -7,9 +7,9 @@ import difflib
 
 import numpy as np
 import pandas as pd
-from scipy.sparse import diags
+from scipy.sparse import csr_matrix, diags
 
-from data_loader import PROCESSED_DIR
+from data_loader import PROCESSED_DIR, find_positions
 
 MODEL_PATH = PROCESSED_DIR / "item_similarity.npz"
 
@@ -31,18 +31,21 @@ class ItemBasedRecommender:
     def __init__(self, n_neighbors=100):
         self.n_neighbors = n_neighbors
 
-    def fit(self, matrix, movie_ids, batch_size=500):
+    def fit(self, matrix, movie_ids, user_ids=None, batch_size=500):
         """Find the most similar movies for every movie.
 
         Cosine similarity = dot product / (length of A x length of B).
         If every column is first scaled to length 1, the dot product alone
-        is the cosine similarity.
+        is the cosine similarity. user_ids is only needed for predict() and
+        score_movies(), which look up individual users.
         """
+        self.user_ids = user_ids
         self.movie_ids = np.asarray(movie_ids)
         n_movies = len(self.movie_ids)
         k = min(self.n_neighbors, n_movies - 1)
 
-        centered, _ = center_by_user(matrix)
+        centered, self.user_means = center_by_user(matrix)
+        self.centered = centered
         lengths = np.sqrt(np.asarray(centered.multiply(centered).sum(axis=0)).ravel())
         lengths[lengths == 0] = 1  # avoid dividing by zero
         scaled = (centered @ diags(1 / lengths.astype("float32"))).tocsr()
@@ -75,6 +78,47 @@ class ItemBasedRecommender:
             "movieId": self.movie_ids[self.neighbors[position, :n]],
             "similarity": self.similarities[position, :n],
         })
+
+    def neighbor_matrix(self, k):
+        """Put the k best similarities of each movie in a sparse movie-movie matrix."""
+        n_movies = len(self.movie_ids)
+        similarities = np.maximum(self.similarities[:, :k], 0)  # ignore opposites
+        row_starts = np.arange(n_movies + 1) * similarities.shape[1]
+        return csr_matrix((similarities.ravel(), self.neighbors[:, :k].ravel(), row_starts),
+                          shape=(n_movies, n_movies))
+
+    def predict(self, user_ids, movie_ids, k=100, batch_size=20_000):
+        """Predict one rating per (user, movie) pair.
+
+        Prediction = user's average + weighted average of how far above or
+        below that average the user rated the most similar movies. Similar
+        movies get more weight. Needs a model trained in this session.
+        """
+        users = find_positions(self.user_ids, user_ids)
+        movies = find_positions(self.movie_ids, movie_ids)
+        neighbors = self.neighbor_matrix(k)
+        was_rated = self.centered.copy()
+        was_rated.data = np.ones_like(was_rated.data)
+
+        predictions = self.user_means[users].astype("float64")
+        for start in range(0, len(users), batch_size):
+            batch = slice(start, start + batch_size)
+            weights = neighbors[movies[batch]]
+            total = weights.multiply(self.centered[users[batch]]).sum(axis=1)
+            total_weight = weights.multiply(was_rated[users[batch]]).sum(axis=1)
+            total, total_weight = np.asarray(total).ravel(), np.asarray(total_weight).ravel()
+            # Without any rated neighbour, the user's average is the best guess.
+            predictions[batch] += np.divide(total, total_weight, where=total_weight > 0,
+                                            out=np.zeros(len(total), dtype="float64"))
+        return np.clip(predictions, 0.5, 5.0)
+
+    def score_movies(self, user_ids, k=100):
+        """Score every movie for each user, for ranking (not a star rating).
+
+        A movie scores high if it is similar to many movies the user liked.
+        """
+        users = find_positions(self.user_ids, user_ids)
+        return (self.centered[users] @ self.neighbor_matrix(k).T).toarray()
 
     def save(self, path=MODEL_PATH):
         np.savez(path, movie_ids=self.movie_ids, neighbors=self.neighbors,

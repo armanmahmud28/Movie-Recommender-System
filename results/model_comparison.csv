@@ -1,0 +1,7 @@
+model,RMSE,MAE,Precision@10 (all movies),different movies (all movies),"Precision@10 (1,000+ ratings)","different movies (1,000+ ratings)"
+Overall average,1.0515,0.8408,,,,
+User and movie biases,0.8572,0.6583,,,,
+Item-based filtering,0.8216,0.6234,0.1004,2330.0,0.1004,1781.0
+Matrix factorization,0.786,0.5956,0.0159,2880.0,0.032,1488.0
+Popularity,,,0.069,123.0,0.069,123.0
+"Item-based, ranked by stars",,,0.0012,9462.0,0.0034,2793.0

@@ -9,7 +9,7 @@ predicted rating = global mean + user bias + movie bias + (user vector . movie v
 import numpy as np
 import pandas as pd
 
-from data_loader import PROCESSED_DIR
+from data_loader import PROCESSED_DIR, find_positions
 
 MF_MODEL_PATH = PROCESSED_DIR / "matrix_factorization.npz"
 SAVED_FIELDS = ["user_ids", "movie_ids", "rating_counts", "global_mean",
@@ -108,6 +108,12 @@ class MatrixFactorization:
             scores = scores + np.einsum("ij,ij->i", self.user_factors[users], self.movie_factors[movies])
         return np.clip(scores, 0.5, 5.0)
 
+    def score_movies(self, user_ids):
+        """Predict the rating of every movie for each user (not limited to 0.5-5)."""
+        users = find_positions(self.user_ids, user_ids)
+        return (self.global_mean + self.user_bias[users, None] + self.movie_bias
+                + self.user_factors[users] @ self.movie_factors.T)
+
     def recommend_for_user(self, user_id, seen_movie_ids, n=10, min_ratings=1000):
         """Return the unseen movies with the highest predicted ratings."""
         user = find_positions(self.user_ids, [user_id])[0]
@@ -156,12 +162,3 @@ class MatrixFactorization:
                 setattr(model, name, saved[name])
         model.global_mean = float(model.global_mean)
         return model
-
-
-def find_positions(sorted_ids, wanted_ids):
-    """Convert IDs into row or column positions, checking that they exist."""
-    wanted_ids = np.asarray(wanted_ids)
-    positions = np.minimum(np.searchsorted(sorted_ids, wanted_ids), len(sorted_ids) - 1)
-    if not np.array_equal(sorted_ids[positions], wanted_ids):
-        raise KeyError("Some IDs are not in the model")
-    return positions

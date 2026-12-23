@@ -3,7 +3,7 @@
 A student machine learning project that recommends movies using ratings from
 real users in the MovieLens 20M dataset.
 
-**Status:** both recommendation models are working. The final evaluation and comparison are not done yet.
+**Status:** both recommendation models are working and have been compared on hidden test ratings.
 
 ## Planned stages
 
@@ -11,7 +11,7 @@ real users in the MovieLens 20M dataset.
 - [x] Sparse user-movie rating matrix
 - [x] Item-based collaborative filtering with cosine similarity
 - [x] Matrix factorization
-- [ ] Model evaluation and comparison
+- [x] Model evaluation and comparison
 
 ## Project structure
 
@@ -104,3 +104,28 @@ The map below compresses the learned movie vectors into two dimensions. The mode
 genres or descriptions:
 
 ![Map of movies based on learned factors](results/visualizations/movie_map.png)
+
+## Model evaluation results
+
+Both models were trained on 90% of the ratings and tested on the remaining 1,982,207.
+Precision@10 is the share of top-10 recommendations that a user rated 4 stars or more in the
+hidden ratings, measured for 10,000 users and choosing from movies with at least 1,000 ratings.
+
+| Model | RMSE (lower is better) | MAE (lower is better) | Precision@10 (higher is better) |
+|---|---:|---:|---:|
+| Overall average (baseline) | 1.051 | 0.841 | - |
+| User and movie biases (baseline) | 0.857 | 0.658 | - |
+| Most popular movies (baseline) | - | - | 6.9% |
+| Item-based filtering | 0.822 | 0.623 | **10.0%** |
+| Matrix factorization | **0.786** | **0.596** | 3.2% |
+
+![Top-10 quality of each model](results/visualizations/top10_quality.png)
+
+Matrix factorization predicts star ratings more accurately, but item-based filtering puts more
+movies the user is known to like in the top 10. A lower error does not automatically mean better
+recommendations. Much of the difference comes from how the lists are sorted: when item-based
+filtering is also sorted by predicted stars, its precision falls to 0.3%.
+
+Precision is probably underestimated, because a good recommendation the user never rated counts
+as a miss. See [notebook 05](notebooks/05_model_evaluation.ipynb) for the details and limitations,
+and [model_comparison.csv](results/model_comparison.csv) for all numbers.
